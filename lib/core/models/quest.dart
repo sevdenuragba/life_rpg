@@ -15,6 +15,7 @@ class Quest {
   final List<SubTask> subTasks;
   final bool hasMandatorySubTasks;
   final DateTime createdAt;
+  final bool isCustom;
 
   const Quest({
     required this.id,
@@ -29,6 +30,7 @@ class Quest {
     this.subTasks = const [],
     this.hasMandatorySubTasks = false,
     required this.createdAt,
+    this.isCustom = false,
   });
 
   int get baseXp => switch (difficulty) {
@@ -38,6 +40,21 @@ class Quest {
       };
 
   int get totalXp => baseXp;
+
+  int get energyCost {
+    final base = switch (difficulty) {
+      Difficulty.easy => 5,
+      Difficulty.medium => 10,
+      Difficulty.hard => 20,
+    };
+    return isCustom ? base * 2 : base;
+  }
+
+  int get goldReward => switch (difficulty) {
+        Difficulty.easy => 10,
+        Difficulty.medium => 25,
+        Difficulty.hard => 50,
+      };
 
   int get totalSubTaskXp =>
       subTasks.fold(0, (sum, st) => sum + st.xpReward);
@@ -80,6 +97,7 @@ class Quest {
     List<SubTask>? subTasks,
     bool? hasMandatorySubTasks,
     DateTime? createdAt,
+    bool? isCustom,
   }) {
     return Quest(
       id: id ?? this.id,
@@ -95,6 +113,7 @@ class Quest {
       hasMandatorySubTasks:
           hasMandatorySubTasks ?? this.hasMandatorySubTasks,
       createdAt: createdAt ?? this.createdAt,
+      isCustom: isCustom ?? this.isCustom,
     );
   }
 
@@ -110,6 +129,7 @@ class Quest {
         'dueDate': dueDate?.millisecondsSinceEpoch,
         'subTasks': subTasks.map((st) => st.toMap()).toList(),
         'hasMandatorySubTasks': hasMandatorySubTasks,
+        'isCustom': isCustom,
         'createdAt': createdAt.millisecondsSinceEpoch,
       };
 
@@ -124,25 +144,35 @@ class Quest {
             .toList() ??
         [];
     return Quest(
-      id: map['id'] as String,
-      title: map['title'] as String,
+      id: (map['id'] as String?) ?? '',
+      title: (map['title'] as String?) ?? '',
       description: map['description'] as String?,
       statRewards: rewardList,
-      difficulty: Difficulty.values.firstWhere(
-          (e) => e.name == map['difficulty']),
-      repeatType: QuestRepeatType.values.firstWhere(
-          (e) => e.name == map['repeatType']),
-      isCompleted: map['isCompleted'] as bool,
+      difficulty: map['difficulty'] != null
+          ? Difficulty.values.firstWhere(
+              (e) => e.name == map['difficulty'],
+              orElse: () => Difficulty.medium,
+            )
+          : Difficulty.medium,
+      repeatType: map['repeatType'] != null
+          ? QuestRepeatType.values.firstWhere(
+              (e) => e.name == map['repeatType'],
+              orElse: () => QuestRepeatType.none,
+            )
+          : QuestRepeatType.none,
+      isCompleted: (map['isCompleted'] as bool?) ?? false,
       completedAt: map['completedAt'] != null
-          ? DateTime.fromMillisecondsSinceEpoch(map['completedAt'] as int)
+          ? DateTime.fromMillisecondsSinceEpoch((map['completedAt'] as num).toInt())
           : null,
       dueDate: map['dueDate'] != null
-          ? DateTime.fromMillisecondsSinceEpoch(map['dueDate'] as int)
+          ? DateTime.fromMillisecondsSinceEpoch((map['dueDate'] as num).toInt())
           : null,
       subTasks: subTaskList,
-      hasMandatorySubTasks: map['hasMandatorySubTasks'] as bool,
-      createdAt:
-          DateTime.fromMillisecondsSinceEpoch(map['createdAt'] as int),
+      hasMandatorySubTasks: (map['hasMandatorySubTasks'] as bool?) ?? false,
+      isCustom: (map['isCustom'] as bool?) ?? false,
+      createdAt: map['createdAt'] != null
+          ? DateTime.fromMillisecondsSinceEpoch((map['createdAt'] as num).toInt())
+          : DateTime.now(),
     );
   }
 }

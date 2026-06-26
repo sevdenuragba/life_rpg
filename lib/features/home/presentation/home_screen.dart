@@ -4,7 +4,8 @@ import 'package:life_rpg/core/providers/character_provider.dart';
 import 'package:life_rpg/core/providers/quest_provider.dart';
 import 'package:life_rpg/features/home/presentation/widgets/quest_card.dart';
 import 'package:life_rpg/features/home/presentation/widgets/empty_quest_state.dart';
-import 'package:life_rpg/features/quests/presentation/add_quest_page.dart';
+import 'package:life_rpg/features/quests/presentation/quest_selection_page.dart';
+import 'package:life_rpg/features/settings/presentation/settings_page.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -21,27 +22,24 @@ class HomeScreen extends ConsumerWidget {
           children: [
             const Text('Life RPG'),
             const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primary.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.auto_awesome, size: 14, color: theme.colorScheme.primary),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Lv.${character.level}',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: theme.colorScheme.primary,
-                    ),
-                  ),
-                ],
-              ),
+            _Badge(
+              icon: Icons.auto_awesome,
+              label: 'Lv.${character.level}',
+              color: theme.colorScheme.primary,
+            ),
+            const SizedBox(width: 6),
+            _Badge(
+              icon: Icons.bolt,
+              label: '${character.currentEnergy}/${character.maxEnergy}',
+              color: character.currentEnergy < 20
+                  ? Colors.red
+                  : Colors.amber,
+            ),
+            const SizedBox(width: 6),
+            _Badge(
+              icon: Icons.monetization_on,
+              label: '${character.gold}',
+              color: Colors.amber,
             ),
           ],
         ),
@@ -51,7 +49,7 @@ class HomeScreen extends ConsumerWidget {
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => const _SettingsPage()),
+                MaterialPageRoute(builder: (_) => const SettingsPage()),
               );
             },
           ),
@@ -69,7 +67,7 @@ class HomeScreen extends ConsumerWidget {
         onPressed: () {
           Navigator.push(
             context,
-            MaterialPageRoute(builder: (_) => const AddQuestPage()),
+              MaterialPageRoute(builder: (_) => const QuestSelectionPage()),
           );
         },
         child: const Icon(Icons.add),
@@ -78,14 +76,42 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-class _SettingsPage extends StatelessWidget {
-  const _SettingsPage();
+class _Badge extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  const _Badge({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Ayarlar')),
-      body: const Center(child: Text('Ayarlar sayfası hazırlanıyor...')),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: color),
+          const SizedBox(width: 3),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
+
+

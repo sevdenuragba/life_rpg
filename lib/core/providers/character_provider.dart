@@ -6,11 +6,78 @@ import 'package:life_rpg/core/hive/hive_helper.dart';
 class CharacterNotifier extends Notifier<Character> {
   @override
   Character build() {
-    return HiveHelper.loadCharacter() ?? Character.createDefault();
+    final character = HiveHelper.loadCharacter() ?? Character.createDefault();
+    state = character;
+    _checkDailyReset();
+    return state;
   }
 
   void _save() {
     HiveHelper.saveCharacter(state);
+  }
+
+  void _checkDailyReset() {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+
+    final lastReset = DateTime(
+      state.lastEnergyReset.year,
+      state.lastEnergyReset.month,
+      state.lastEnergyReset.day,
+    );
+
+    if (lastReset.isBefore(today)) {
+      state = state.copyWith(
+        currentEnergy: state.maxEnergy,
+        lastEnergyReset: now,
+      );
+    }
+
+    final lastCustomReset = DateTime(
+      state.lastCustomQuestReset.year,
+      state.lastCustomQuestReset.month,
+      state.lastCustomQuestReset.day,
+    );
+
+    if (lastCustomReset.isBefore(today)) {
+      state = state.copyWith(
+        dailyCustomQuestsCompleted: 0,
+        lastCustomQuestReset: now,
+      );
+    }
+
+    _save();
+  }
+
+  bool spendEnergy(int amount) {
+    _checkDailyReset();
+    if (state.currentEnergy < amount) return false;
+    state = state.copyWith(currentEnergy: state.currentEnergy - amount);
+    _save();
+    return true;
+  }
+
+  void addGold(int amount) {
+    state = state.copyWith(gold: state.gold + amount);
+    _save();
+  }
+
+  void addGems(int amount) {
+    state = state.copyWith(gems: state.gems + amount);
+    _save();
+  }
+
+  bool canCompleteCustomQuest() {
+    _checkDailyReset();
+    return state.dailyCustomQuestsCompleted < Character.maxDailyCustomQuests;
+  }
+
+  void incrementCustomQuestsCompleted() {
+    _checkDailyReset();
+    state = state.copyWith(
+        dailyCustomQuestsCompleted:
+            state.dailyCustomQuestsCompleted + 1);
+    _save();
   }
 
   void _applyXp(int amount, StatType stat) {

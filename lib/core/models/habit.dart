@@ -62,21 +62,27 @@ class Habit {
 
   factory Habit.fromMap(Map<String, dynamic> map) {
     final dates = (map['completedDates'] as List<dynamic>?)
-            ?.map((e) => DateTime.fromMillisecondsSinceEpoch(e as int))
+            ?.map((e) =>
+                DateTime.fromMillisecondsSinceEpoch((e as num).toInt()))
             .toList() ??
         [];
     return Habit(
-      id: map['id'] as String,
-      title: map['title'] as String,
+      id: (map['id'] as String?) ?? '',
+      title: (map['title'] as String?) ?? '',
       description: map['description'] as String?,
-      statType:
-          StatType.values.firstWhere((e) => e.name == map['statType']),
-      xpReward: map['xpReward'] as int,
+      statType: map['statType'] != null
+          ? StatType.values.firstWhere(
+              (e) => e.name == map['statType'],
+              orElse: () => StatType.strength,
+            )
+          : StatType.strength,
+      xpReward: (map['xpReward'] as num?)?.toInt() ?? 15,
       completedDates: dates,
-      currentStreak: map['currentStreak'] as int,
-      bestStreak: map['bestStreak'] as int,
-      createdAt:
-          DateTime.fromMillisecondsSinceEpoch(map['createdAt'] as int),
+      currentStreak: (map['currentStreak'] as num?)?.toInt() ?? 0,
+      bestStreak: (map['bestStreak'] as num?)?.toInt() ?? 0,
+      createdAt: map['createdAt'] != null
+          ? DateTime.fromMillisecondsSinceEpoch((map['createdAt'] as num).toInt())
+          : DateTime.now(),
     );
   }
 }

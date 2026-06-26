@@ -43,11 +43,11 @@ class SubTask {
       };
 
   factory SubTask.fromMap(Map<String, dynamic> map) => SubTask(
-        id: map['id'] as String,
-        title: map['title'] as String,
-        xpReward: map['xpReward'] as int,
-        isCompleted: map['isCompleted'] as bool,
-        isOptional: map['isOptional'] as bool,
-        order: map['order'] as int,
+        id: (map['id'] as String?) ?? '',
+        title: (map['title'] as String?) ?? '',
+        xpReward: (map['xpReward'] as num?)?.toInt() ?? 10,
+        isCompleted: (map['isCompleted'] as bool?) ?? false,
+        isOptional: (map['isOptional'] as bool?) ?? false,
+        order: (map['order'] as num?)?.toInt() ?? 0,
       );
 }

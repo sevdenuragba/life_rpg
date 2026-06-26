@@ -5,6 +5,7 @@ import 'package:life_rpg/shared/widgets/stat_config.dart';
 import 'package:life_rpg/shared/widgets/stat_icon.dart';
 import 'package:life_rpg/core/providers/quest_provider.dart';
 import 'package:life_rpg/features/quests/presentation/widgets/sub_task_tile.dart';
+import 'package:life_rpg/features/quests/presentation/add_quest_page.dart';
 
 class QuestDetailPage extends ConsumerWidget {
   final String questId;
@@ -29,6 +30,17 @@ class QuestDetailPage extends ConsumerWidget {
       appBar: AppBar(
         title: Text(quest.title),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.edit_outlined),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => AddQuestPage(existingQuest: quest),
+                ),
+              );
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.delete_outline),
             onPressed: () {

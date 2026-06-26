@@ -1,7 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
+import 'package:life_rpg/core/models/enums.dart';
 import 'package:life_rpg/core/models/quest.dart';
+import 'package:life_rpg/core/models/sub_task.dart';
 import 'package:life_rpg/core/hive/hive_helper.dart';
 import 'package:life_rpg/core/providers/character_provider.dart';
+import 'package:life_rpg/core/providers/achievement_provider.dart';
+
+const _uuid = Uuid();
 
 class QuestNotifier extends Notifier<List<Quest>> {
   @override
@@ -19,6 +25,45 @@ class QuestNotifier extends Notifier<List<Quest>> {
       characterNotifier.addXp(entry.value, entry.key);
     }
     characterNotifier.incrementQuestsCompleted();
+    characterNotifier.addGold(quest.goldReward);
+  }
+
+  void _handleRecurrence(Quest completed) {
+    if (completed.repeatType == QuestRepeatType.none) return;
+
+    final now = DateTime.now();
+    DateTime? newDueDate;
+    switch (completed.repeatType) {
+      case QuestRepeatType.daily:
+        newDueDate = now.add(const Duration(days: 1));
+      case QuestRepeatType.weekly:
+        newDueDate = now.add(const Duration(days: 7));
+      case QuestRepeatType.monthly:
+        newDueDate = DateTime(now.year, now.month + 1, now.day);
+      default:
+        break;
+    }
+
+    final newQuest = Quest(
+      id: _uuid.v4(),
+      title: completed.title,
+      description: completed.description,
+      statRewards: completed.statRewards,
+      difficulty: completed.difficulty,
+      repeatType: completed.repeatType,
+      dueDate: newDueDate,
+      subTasks: completed.subTasks.map((st) => SubTask(
+        id: _uuid.v4(),
+        title: st.title,
+        xpReward: st.xpReward,
+        isOptional: st.isOptional,
+        order: st.order,
+      )).toList(),
+      hasMandatorySubTasks: completed.hasMandatorySubTasks,
+      createdAt: DateTime.now(),
+    );
+
+    state = [...state, newQuest];
   }
 
   void _applySubTaskXp(Quest quest) {
@@ -26,9 +71,22 @@ class QuestNotifier extends Notifier<List<Quest>> {
     ref.read(characterProvider.notifier).addSubTaskXp(primary.statType);
   }
 
-  void addQuest(Quest quest) {
+  bool addQuest(Quest quest) {
+    final characterNotifier = ref.read(characterProvider.notifier);
+
+    if (!characterNotifier.spendEnergy(quest.energyCost)) {
+      return false;
+    }
+
+    if (quest.isCustom) {
+      if (!characterNotifier.canCompleteCustomQuest()) {
+        return false;
+      }
+    }
+
     state = [...state, quest];
     _save();
+    return true;
   }
 
   void updateQuest(Quest updated) {
@@ -69,6 +127,11 @@ class QuestNotifier extends Notifier<List<Quest>> {
           if (q.id == questId) fullyCompleted else q,
       ];
       _applyQuestXp(quest);
+      if (quest.isCustom) {
+        ref.read(characterProvider.notifier).incrementCustomQuestsCompleted();
+      }
+      _handleRecurrence(fullyCompleted);
+      ref.read(achievementListProvider.notifier).checkAll();
     } else {
       state = [
         for (final q in state)
@@ -98,6 +161,11 @@ class QuestNotifier extends Notifier<List<Quest>> {
     ];
 
     _applyQuestXp(quest);
+    if (quest.isCustom) {
+      ref.read(characterProvider.notifier).incrementCustomQuestsCompleted();
+    }
+    _handleRecurrence(completed);
+    ref.read(achievementListProvider.notifier).checkAll();
     _save();
   }
 }

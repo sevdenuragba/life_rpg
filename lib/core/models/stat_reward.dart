@@ -15,8 +15,12 @@ class StatReward {
       };
 
   factory StatReward.fromMap(Map<String, dynamic> map) => StatReward(
-        statType:
-            StatType.values.firstWhere((e) => e.name == map['statType']),
-        multiplier: (map['multiplier'] as num).toDouble(),
+        statType: map['statType'] != null
+            ? StatType.values.firstWhere(
+                (e) => e.name == map['statType'],
+                orElse: () => StatType.strength,
+              )
+            : StatType.strength,
+        multiplier: (map['multiplier'] as num?)?.toDouble() ?? 1.0,
       );
 }

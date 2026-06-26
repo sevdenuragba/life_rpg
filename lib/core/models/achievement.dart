@@ -53,15 +53,15 @@ class Achievement {
       };
 
   factory Achievement.fromMap(Map<String, dynamic> map) => Achievement(
-        id: map['id'] as String,
-        title: map['title'] as String,
-        description: map['description'] as String,
-        iconName: map['iconName'] as String,
-        requirementType: map['requirementType'] as String,
-        requirementValue: map['requirementValue'] as int,
-        isUnlocked: map['isUnlocked'] as bool,
+        id: (map['id'] as String?) ?? '',
+        title: (map['title'] as String?) ?? '',
+        description: (map['description'] as String?) ?? '',
+        iconName: (map['iconName'] as String?) ?? 'emoji_events',
+        requirementType: (map['requirementType'] as String?) ?? '',
+        requirementValue: (map['requirementValue'] as num?)?.toInt() ?? 0,
+        isUnlocked: (map['isUnlocked'] as bool?) ?? false,
         unlockedAt: map['unlockedAt'] != null
-            ? DateTime.fromMillisecondsSinceEpoch(map['unlockedAt'] as int)
+            ? DateTime.fromMillisecondsSinceEpoch((map['unlockedAt'] as num).toInt())
             : null,
       );
 }

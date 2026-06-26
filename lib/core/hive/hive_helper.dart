@@ -28,9 +28,13 @@ class HiveHelper {
   }
 
   static Character? loadCharacter() {
-    final map = _characterBox.get('data');
-    if (map == null) return null;
-    return Character.fromMap(Map<String, dynamic>.from(map));
+    try {
+      final map = _characterBox.get('data');
+      if (map == null) return null;
+      return Character.fromMap(Map<String, dynamic>.from(map));
+    } catch (e) {
+      return null;
+    }
   }
 
   static Future<void> saveQuests(List<Quest> quests) async {
@@ -38,11 +42,15 @@ class HiveHelper {
   }
 
   static List<Quest> loadQuests() {
-    final list = _questBox.get('data');
-    if (list == null) return [];
-    return (list as List<dynamic>)
-        .map((e) => Quest.fromMap(Map<String, dynamic>.from(e)))
-        .toList();
+    try {
+      final list = _questBox.get('data');
+      if (list == null) return [];
+      return (list as List<dynamic>)
+          .map((e) => Quest.fromMap(Map<String, dynamic>.from(e)))
+          .toList();
+    } catch (e) {
+      return [];
+    }
   }
 
   static Future<void> saveHabits(List<Habit> habits) async {
@@ -50,11 +58,15 @@ class HiveHelper {
   }
 
   static List<Habit> loadHabits() {
-    final list = _habitBox.get('data');
-    if (list == null) return [];
-    return (list as List<dynamic>)
-        .map((e) => Habit.fromMap(Map<String, dynamic>.from(e)))
-        .toList();
+    try {
+      final list = _habitBox.get('data');
+      if (list == null) return [];
+      return (list as List<dynamic>)
+          .map((e) => Habit.fromMap(Map<String, dynamic>.from(e)))
+          .toList();
+    } catch (e) {
+      return [];
+    }
   }
 
   static Future<void> saveAchievements(
@@ -64,11 +76,15 @@ class HiveHelper {
   }
 
   static List<Achievement> loadAchievements() {
-    final list = _achievementBox.get('data');
-    if (list == null) return [];
-    return (list as List<dynamic>)
-        .map((e) => Achievement.fromMap(Map<String, dynamic>.from(e)))
-        .toList();
+    try {
+      final list = _achievementBox.get('data');
+      if (list == null) return [];
+      return (list as List<dynamic>)
+          .map((e) => Achievement.fromMap(Map<String, dynamic>.from(e)))
+          .toList();
+    } catch (e) {
+      return [];
+    }
   }
 
   static Future<void> clearAll() async {

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import 'package:life_rpg/core/models/enums.dart';
 import 'package:life_rpg/core/models/quest.dart';
+import 'package:life_rpg/core/models/quest_template.dart';
 import 'package:life_rpg/core/models/stat_reward.dart';
 import 'package:life_rpg/core/models/sub_task.dart';
 import 'package:life_rpg/shared/widgets/stat_config.dart';
@@ -11,7 +12,10 @@ import 'package:life_rpg/core/providers/quest_provider.dart';
 const _uuid = Uuid();
 
 class AddQuestPage extends ConsumerStatefulWidget {
-  const AddQuestPage({super.key});
+  final QuestTemplate? template;
+  final Quest? existingQuest;
+
+  const AddQuestPage({super.key, this.template, this.existingQuest});
 
   @override
   ConsumerState<AddQuestPage> createState() => _AddQuestPageState();
@@ -19,8 +23,8 @@ class AddQuestPage extends ConsumerStatefulWidget {
 
 class _AddQuestPageState extends ConsumerState<AddQuestPage> {
   final _formKey = GlobalKey<FormState>();
-  final _titleController = TextEditingController();
-  final _descriptionController = TextEditingController();
+  late final TextEditingController _titleController;
+  late final TextEditingController _descriptionController;
 
   StatType? _primaryStat;
   StatType? _secondaryStat;
@@ -29,6 +33,45 @@ class _AddQuestPageState extends ConsumerState<AddQuestPage> {
   DateTime? _dueDate;
 
   final List<_SubTaskForm> _subTasks = [];
+
+  @override
+  void initState() {
+    super.initState();
+    final eq = widget.existingQuest;
+    final t = widget.template;
+
+    if (eq != null) {
+      _titleController = TextEditingController(text: eq.title);
+      _descriptionController = TextEditingController(text: eq.description ?? '');
+      _primaryStat = eq.statRewards.first.statType;
+      if (eq.statRewards.length > 1) {
+        _secondaryStat = eq.statRewards[1].statType;
+      }
+      _difficulty = eq.difficulty;
+      _repeatType = eq.repeatType;
+      _dueDate = eq.dueDate;
+      for (final st in eq.subTasks) {
+        _subTasks.add(_SubTaskForm(
+          controller: TextEditingController(text: st.title),
+          xp: st.xpReward,
+          isOptional: st.isOptional,
+        ));
+      }
+    } else {
+      _titleController = TextEditingController(text: t?.title ?? '');
+      _descriptionController = TextEditingController(text: t?.description ?? '');
+      _primaryStat = t?.primaryStat;
+      _secondaryStat = t?.secondaryStat;
+      if (t != null) _difficulty = t.difficulty;
+      for (final subTitle in t?.subTaskTitles ?? []) {
+        _subTasks.add(_SubTaskForm(
+          controller: TextEditingController(text: subTitle),
+          xp: 10,
+          isOptional: false,
+        ));
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -98,22 +141,54 @@ class _AddQuestPageState extends ConsumerState<AddQuestPage> {
             ))
         .toList();
 
-    final quest = Quest(
-      id: _uuid.v4(),
-      title: _titleController.text.trim(),
-      description: _descriptionController.text.trim().isEmpty
-          ? null
-          : _descriptionController.text.trim(),
-      statRewards: rewards,
-      difficulty: _difficulty,
-      repeatType: _repeatType,
-      dueDate: _dueDate,
-      subTasks: subTasks,
-      createdAt: DateTime.now(),
-    );
+    final questNotifier = ref.read(questListProvider.notifier);
 
-    ref.read(questListProvider.notifier).addQuest(quest);
-    Navigator.pop(context);
+    if (widget.existingQuest != null) {
+      final updated = widget.existingQuest!.copyWith(
+        title: _titleController.text.trim(),
+        description: _descriptionController.text.trim().isEmpty
+            ? null
+            : _descriptionController.text.trim(),
+        statRewards: rewards,
+        difficulty: _difficulty,
+        repeatType: _repeatType,
+        dueDate: _dueDate,
+        subTasks: subTasks,
+      );
+      questNotifier.updateQuest(updated);
+      if (mounted) Navigator.pop(context);
+    } else {
+      final isCustom = widget.template == null;
+      final quest = Quest(
+        id: _uuid.v4(),
+        title: _titleController.text.trim(),
+        description: _descriptionController.text.trim().isEmpty
+            ? null
+            : _descriptionController.text.trim(),
+        statRewards: rewards,
+        difficulty: _difficulty,
+        repeatType: _repeatType,
+        dueDate: _dueDate,
+        subTasks: subTasks,
+        createdAt: DateTime.now(),
+        isCustom: isCustom,
+      );
+
+      final added = questNotifier.addQuest(quest);
+      if (!added) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              isCustom
+                  ? 'Yetersiz enerji veya günlük custom görev limiti doldu!'
+                  : 'Yetersiz enerji!',
+            ),
+          ),
+        );
+        return;
+      }
+      if (mounted) Navigator.pop(context);
+    }
   }
 
   @override
@@ -121,7 +196,15 @@ class _AddQuestPageState extends ConsumerState<AddQuestPage> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Yeni Görev')),
+      appBar: AppBar(
+        title: Text(
+          widget.existingQuest != null
+              ? 'Görevi Düzenle'
+              : widget.template != null
+                  ? 'Template\'den Ekle'
+                  : 'Yeni Görev',
+        ),
+      ),
       body: Form(
         key: _formKey,
         child: ListView(
@@ -249,6 +332,9 @@ class _AddQuestPageState extends ConsumerState<AddQuestPage> {
                 ButtonSegment(
                     value: QuestRepeatType.weekly,
                     label: Text('Haftalık')),
+                ButtonSegment(
+                    value: QuestRepeatType.monthly,
+                    label: Text('Aylık')),
               ],
               selected: {_repeatType},
               onSelectionChanged: (v) =>
